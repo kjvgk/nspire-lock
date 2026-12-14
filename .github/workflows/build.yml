@@ -1,7 +1,9 @@
-name: Build TI-Nspire LockScreen (.tns)
+name: Build TI-Nspire BlockBlast (.tns)
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
@@ -17,49 +19,42 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            gcc-arm-none-eabi \
-            binutils-arm-none-eabi \
-            libnewlib-arm-none-eabi \
-            libboost-program-options-dev \
-            libboost-filesystem-dev \
-            libboost-system-dev \
-            zlib1g-dev \
-            curl \
+            build-essential \
             git \
-            build-essential
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            binutils-arm-none-eabi \
+            zlib1g-dev \
+            libboost-program-options-dev \
+            libssl-dev \
+            python3
 
       - name: Cache Ndless SDK
         id: cache-ndless
         uses: actions/cache@v4
         with:
-          path: /opt/ndless
-          key: ndless-sdk-v5
+          path: /tmp/ndless-sdk
+          key: ndless-sdk-v2
 
-      - name: Build Ndless SDK
+      - name: Build Ndless SDK (if not cached)
         if: steps.cache-ndless.outputs.cache-hit != 'true'
         run: |
-          sudo mkdir -p /opt/ndless
-          sudo chown -R $USER:$USER /opt/ndless
-          git clone --depth 1 --recursive https://github.com/ndless-nspire/Ndless.git /opt/ndless
-          sed -i '1i #include <limits.h>\n#ifndef PATH_MAX\n#define PATH_MAX 4096\n#endif' /opt/ndless/ndless-sdk/libsyscalls/stdlib.cpp
-          printf '\nextern "C" void *_sbrk(int incr) { (void)incr; return (void *)-1; }\nextern "C" void _fini(void) {}\n' >> /opt/ndless/ndless-sdk/libsyscalls/stubs.cpp
-          sed -i 's/--start-group/--allow-multiple-definition --start-group/g' /opt/ndless/ndless-sdk/bin/nspire-ld
-          export PATH="/opt/ndless/ndless-sdk/bin:$PATH"
-          make -C /opt/ndless/ndless-sdk build-libsyscalls build-libndls build-tools build-system
+          git clone --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
+          mv /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
+          rm -rf /tmp/Ndless
+          sed -i '1i #include <climits>' /tmp/ndless-sdk/libsyscalls/stdlib.cpp
+          find /tmp/ndless-sdk -name "Makefile*" -exec sed -i 's/-Werror//g' {} +
+          make -C /tmp/ndless-sdk
 
-      - name: Download stb_image.h (PNG loader)
+      - name: Compile BlockBlast.tns
         run: |
-          if [ ! -f src/stb_image.h ]; then
-            curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o src/stb_image.h
-          fi
+          export PATH="/tmp/ndless-sdk/bin:$PATH"
+          make clean
+          make
 
-      - name: Compile lockscreen.tns
-        run: |
-          export PATH="/opt/ndless/ndless-sdk/bin:$PATH"
-          make clean && make
-
-      - name: Upload lockscreen.tns artifact
+      - name: Upload BlockBlast.tns artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lockscreen-tns
-          path: lockscreen.tns
+          name: BlockBlast-CX-II
+          path: BlockBlast.tns
+          if-no-files-found: error
