@@ -23,6 +23,7 @@ jobs:
             libboost-program-options-dev \
             libboost-filesystem-dev \
             libboost-system-dev \
+            libssl-dev \
             zlib1g-dev \
             curl \
             git \
@@ -33,14 +34,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /opt/ndless
-          key: ndless-sdk-v1
+          key: ndless-sdk-v2
 
       - name: Build Ndless SDK
         if: steps.cache-ndless.outputs.cache-hit != 'true'
         run: |
           sudo mkdir -p /opt/ndless
           sudo chown -R $USER:$USER /opt/ndless
-          git clone --depth 1 https://github.com/ndless-nspire/Ndless.git /opt/ndless
+          git clone --depth 1 --recursive https://github.com/ndless-nspire/Ndless.git /opt/ndless
+          sed -i '1i #include <limits.h>\n#ifndef PATH_MAX\n#define PATH_MAX 4096\n#endif' /opt/ndless/ndless-sdk/libsyscalls/stdlib.cpp
           make -C /opt/ndless/ndless-sdk
 
       - name: Download stb_image.h (PNG loader)
