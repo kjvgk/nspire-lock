@@ -222,7 +222,7 @@ static void draw_status_bar(uint16_t *fb) {
 
 /* Rising-edge key scanner to prevent accidental repeat digits */
 static bool key_just_pressed(const t_key *key, bool *prev_state) {
-    bool now = isKeyPressed(key) ? true : false;
+    bool now = isKeyPressed(*key) ? true : false;
     bool triggered = (now && !(*prev_state));
     *prev_state = now;
     return triggered;
@@ -251,7 +251,7 @@ static char poll_text_key(bool alpha_prev[26], bool *space_prev, bool *dash_prev
         &KEY_NSPIRE_U, &KEY_NSPIRE_V, &KEY_NSPIRE_W, &KEY_NSPIRE_X, &KEY_NSPIRE_Y,
         &KEY_NSPIRE_Z
     };
-    bool shift = isKeyPressed(&KEY_NSPIRE_SHIFT) ? true : false;
+    bool shift = isKeyPressed(KEY_NSPIRE_SHIFT) ? true : false;
     for (int i = 0; i < 26; i++) {
         if (key_just_pressed(alpha_keys[i], &alpha_prev[i])) {
             return (char)((shift ? 'A' : 'a') + i);
