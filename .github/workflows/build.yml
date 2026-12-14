@@ -23,7 +23,6 @@ jobs:
             libboost-program-options-dev \
             libboost-filesystem-dev \
             libboost-system-dev \
-            libssl-dev \
             zlib1g-dev \
             curl \
             git \
@@ -34,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /opt/ndless
-          key: ndless-sdk-v4
+          key: ndless-sdk-v5
 
       - name: Build Ndless SDK
         if: steps.cache-ndless.outputs.cache-hit != 'true'
@@ -46,7 +45,7 @@ jobs:
           printf '\nextern "C" void *_sbrk(int incr) { (void)incr; return (void *)-1; }\nextern "C" void _fini(void) {}\n' >> /opt/ndless/ndless-sdk/libsyscalls/stubs.cpp
           sed -i 's/--start-group/--allow-multiple-definition --start-group/g' /opt/ndless/ndless-sdk/bin/nspire-ld
           export PATH="/opt/ndless/ndless-sdk/bin:$PATH"
-          make -C /opt/ndless/ndless-sdk
+          make -C /opt/ndless/ndless-sdk build-libsyscalls build-libndls build-tools build-system
 
       - name: Download stb_image.h (PNG loader)
         run: |
